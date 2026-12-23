@@ -30,7 +30,7 @@ header p{margin:8px 0 0}
 </style>
 <header class="wrap">
  <h1>Weihnachtsmenü</h1>
- <p class="muted">Namen antippen, Vorspeise und Hauptgang wählen, abschicken. Alles andere gibt es für alle.</p>
+ <p class="muted">Namen antippen, Gerichte an- oder abwählen, speichern.</p>
 </header>
 
 <style>
@@ -63,23 +63,33 @@ input[type=text]{min-height:46px;width:100%;padding:0 14px;border:1.5px solid va
  .dish small{color:var(--mut);font-size:15px}
  .dish input:checked+span{border-color:var(--sel);box-shadow:inset 0 0 0 1.5px var(--sel)}
  .dish input:checked+span::before{border-color:var(--sel);background:radial-gradient(circle,var(--sel) 0 6px,transparent 7px)}
- .fixed{text-align:center;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:22px 0;display:grid;gap:6px}
- .fixed div{font-weight:500}
- .fixed small{display:block;color:var(--mut);font-size:14px}
+ .dish.multi span::before{border-radius:6px}
+ .dish.multi input:checked+span::before{background:var(--sel);box-shadow:inset 0 0 0 4px var(--paper)}
+ .hint{margin:-4px 0 10px}
  </style>
  <section class="step" aria-labelledby="h2v">
   <h2 id="h2v">Vorspeise</h2>
+  <p class="muted hint">Eine wählen. Nochmal antippen zum Abwählen.</p>
   <div class="dishes" id="starters"></div>
  </section>
 
- <div class="fixed" id="fixedA"></div>
+ <section class="step" aria-labelledby="h2z">
+  <h2 id="h2z">Zwischengänge</h2>
+  <p class="muted hint">Schon ausgewählt. Antippen zum Abwählen.</p>
+  <div class="dishes" id="extras"></div>
+ </section>
 
  <section class="step" aria-labelledby="h3h">
   <h2 id="h3h">Hauptgang</h2>
+  <p class="muted hint">Einen wählen. Nochmal antippen zum Abwählen.</p>
   <div class="dishes" id="mains"></div>
  </section>
 
- <div class="fixed" id="fixedB"></div>
+ <section class="step" aria-labelledby="h5d">
+  <h2 id="h5d">Dessert</h2>
+  <p class="muted hint">Schon ausgewählt. Antippen zum Abwählen.</p>
+  <div class="dishes" id="desserts"></div>
+ </section>
 
  <section class="step" aria-labelledby="h4n">
   <h2 id="h4n">Hinweis an die Küche</h2>
@@ -107,7 +117,7 @@ input[type=text]{min-height:46px;width:100%;padding:0 14px;border:1.5px solid va
   <h2 id="hov">Übersicht für die Bestellung</h2>
   <p class="muted" id="ovInfo"></p>
   <div class="counts" id="counts"></div>
-  <table class="who stack"><thead><tr><th>Name</th><th>Vorspeise</th><th>Hauptgang</th><th>Hinweis</th><th></th></tr></thead><tbody id="who"></tbody></table>
+  <table class="who stack"><thead><tr><th>Name</th><th>Vorspeise</th><th>Hauptgang</th><th>Ohne / Hinweis</th><th></th></tr></thead><tbody id="who"></tbody></table>
   <p class="muted" id="missing"></p>
   <div class="btnrow"><button class="btn" id="copyOrder">Bestellung kopieren</button></div>
  </section>
@@ -116,7 +126,7 @@ input[type=text]{min-height:46px;width:100%;padding:0 14px;border:1.5px solid va
 <style>
 .bar-b{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--paper);border-top:1.5px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 .bar-b .in{max-width:640px;margin:0 auto}
-#sum{font-size:15px;margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sum{font-size:15px;line-height:1.3;margin-bottom:8px}
 .bar-b .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .bar-b .btn{width:100%}
 .btn[aria-disabled=true]{opacity:.45;pointer-events:none}
@@ -126,9 +136,7 @@ input[type=text]{min-height:46px;width:100%;padding:0 14px;border:1.5px solid va
 <div class="bar-b"><div class="in">
  <div id="sum">Bitte Namen wählen</div>
  <div class="btns">
-  <a class="btn pri" id="wa" href="#" target="_blank" rel="noopener" aria-disabled="true">Per WhatsApp</a>
-  <button class="btn" id="copy" aria-disabled="true">Text kopieren</button>
-  <button class="btn" id="save" hidden aria-disabled="true">Speichern</button>
+  <button class="btn pri" id="save" hidden aria-disabled="true">Speichern</button>
  </div>
  <div id="msg" role="status"></div>
 </div></div>
@@ -148,58 +156,74 @@ const MAINS=[
  {id:"hirsch",t:"Hirschrücken",d:"Rotkraut · Serviettenknödel"},
  {id:"zander",t:"Zander",d:"Kartoffel-Lauch-Stampf · Tomatenschaum"},
  {id:"cannelloni",t:"Gefüllte Cannelloni",d:"Spinat · Ricotta"}];
+const EXTRAS=[
+ {id:"tomate",t:"Tomatenessenz",d:"Cappuccinoschaum"},
+ {id:"hummer",t:"Hummerravioli",d:"Alpenkaviar"},
+ {id:"sorbet",t:"Zitronensorbet",d:"Champagner"}];
+const DESSERTS=[{id:"tarte",t:"Maroni-Birnen-Tarte",d:"„Mont Blanc“"}];
+const FIX=[...EXTRAS,...DESSERTS];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'x';
 const S={db:null,orders:new Map(),canWrite:true};
 
-$('#fixedA').innerHTML='<div>Tomatenessenz · Cappuccinoschaum</div><div>Hummerravioli · Alpenkaviar</div><div>Zitronensorbet · Champagner</div><small>für alle</small>';
-$('#fixedB').innerHTML='<div>Maroni-Birnen-Tarte „Mont Blanc“</div><small>Dessert für alle</small>';
 $('#names').innerHTML=NAMES.map(([f,ns])=>`<div class="fam"><div class="chips">${ns.map(n=>`<label class="chip"><input type="radio" name="who" id="n-${key(n)}" value="${esc(n)}"><span>${esc(n)}<i class="done" data-done="${esc(n)}"></i></span></label>`).join('')}</div></div>`).join('');
-const dish=(list,name)=>list.map(x=>`<label class="dish"><input type="radio" name="${name}" id="${name}-${x.id}" value="${x.id}"><span><strong>${esc(x.t)}</strong><small>${esc(x.d)}</small></span></label>`).join('');
+const dish=(list,name,on)=>list.map(x=>`<label class="dish${on?' multi':''}"><input type="checkbox" name="${name}" id="${name}-${x.id}" value="${x.id}"${on?' checked':''}><span><strong>${esc(x.t)}</strong><small>${esc(x.d)}</small></span></label>`).join('');
 $('#starters').innerHTML=dish(STARTERS,'st');
+$('#extras').innerHTML=dish(EXTRAS,'fx',true);
 $('#mains').innerHTML=dish(MAINS,'mn');
+$('#desserts').innerHTML=dish(DESSERTS,'fx',true);
 const label=(list,id)=>list.find(x=>x.id===id)?.t||'';
+// Gespeichert wird nur, was abgewählt ist: st/mn = "ohne", feste Gänge in ohne:{id:true}
+const has=(o,id)=>!o.ohne?.[id];
+const without=o=>[...(label(STARTERS,o.st)?[]:['Vorspeise']),...(label(MAINS,o.mn)?[]:['Hauptgang']),...FIX.filter(x=>!has(o,x.id)).map(x=>x.t)];
+let owner='';
 
 function current(){
  const other=$('#otherName').value.trim();
  const who=other||document.querySelector('input[name=who]:checked')?.value||'';
- return{who,st:document.querySelector('input[name=st]:checked')?.value||'',mn:document.querySelector('input[name=mn]:checked')?.value||'',note:$('#note').value.trim()}}
-function text(c){return`Weihnachtsmenü – ${c.who}\nVorspeise: ${label(STARTERS,c.st)}\nHauptgang: ${label(MAINS,c.mn)}${c.note?`\nHinweis: ${c.note}`:''}`}
+ const o={who,st:document.querySelector('input[name=st]:checked')?.value||'ohne',mn:document.querySelector('input[name=mn]:checked')?.value||'ohne',note:$('#note').value.trim()};
+ const off=FIX.filter(x=>!document.getElementById('fx-'+x.id).checked);
+ if(off.length)o.ohne=Object.fromEntries(off.map(x=>[x.id,true]));
+ return o}
 function update(){
- const c=current(),ok=c.who&&c.st&&c.mn;
- $('#sum').textContent=!c.who?'Bitte Namen wählen':!c.st?`${c.who}: bitte Vorspeise wählen`:!c.mn?`${c.who}: bitte Hauptgang wählen`:`${c.who}: ${label(STARTERS,c.st)} · ${label(MAINS,c.mn)}`;
- for(const id of['wa','copy','save'])$('#'+id).setAttribute('aria-disabled',ok?'false':'true');
- $('#wa').href=ok?'https://wa.me/?text='+encodeURIComponent(text(c)):'#';
-}
+ const c=current(),w=without(c),d=[label(STARTERS,c.st),label(MAINS,c.mn)].filter(Boolean);
+ $('#sum').textContent=!c.who?'Bitte Namen wählen':`${c.who}: ${[...d,...(w.length?['ohne '+w.join(', ')]:[])].join(' · ')}`;
+ $('#save').setAttribute('aria-disabled',c.who?'false':'true')}
 document.addEventListener('change',e=>{
- if(e.target.name==='who'){$('#otherName').value='';const o=S.orders.get(key(e.target.value));if(o)fill(o);else{try{const m=JSON.parse(localStorage.getItem('menu-'+key(e.target.value))||'null');if(m)fill(m)}catch{}}}
+ const t=e.target;
+ if((t.name==='st'||t.name==='mn')&&t.checked)document.querySelectorAll(`input[name=${t.name}]`).forEach(x=>{if(x!==t)x.checked=false});
+ if(t.name==='who'){
+  $('#otherName').value='';msg('');
+  let o=S.orders.get(key(t.value));
+  if(!o)try{o=JSON.parse(localStorage.getItem('menu-'+key(t.value))||'null')}catch{}
+  if(o)fill(o,t.value);else if(owner&&owner!==t.value){fill({});owner=''}}
  update()});
 $('#otherName').addEventListener('input',()=>{if($('#otherName').value.trim())document.querySelectorAll('input[name=who]').forEach(r=>r.checked=false);update()});
 $('#note').addEventListener('input',update);
-function fill(o){
- const s=document.getElementById('st-'+o.st),m=document.getElementById('mn-'+o.mn);
- if(s)s.checked=true;if(m)m.checked=true;$('#note').value=o.note||'';update()}
+function fill(o,who=''){
+ document.querySelectorAll('input[name=st],input[name=mn]').forEach(x=>x.checked=x.value===o[x.name]);
+ FIX.forEach(x=>document.getElementById('fx-'+x.id).checked=has(o,x.id));
+ $('#note').value=o.note||'';owner=who;update()}
 function remember(c){try{localStorage.setItem('menu-'+key(c.who),JSON.stringify(c))}catch{}}
 function msg(m){$('#msg').textContent=m}
 
-$('#wa').addEventListener('click',e=>{const c=current();if(!(c.who&&c.st&&c.mn)){e.preventDefault();return}remember(c);msg('WhatsApp öffnet sich – Gruppe wählen und senden.')});
-async function copy(t,okMsg){try{await navigator.clipboard.writeText(t);msg(okMsg)}catch{msg('Kopieren ging nicht – bitte WhatsApp-Knopf nutzen.')}}
-$('#copy').addEventListener('click',()=>{const c=current();if(!(c.who&&c.st&&c.mn))return;remember(c);copy(text(c),'Kopiert – jetzt in die Gruppe einfügen.')});
+async function copy(t,okMsg){try{await navigator.clipboard.writeText(t);msg(okMsg)}catch{msg('Kopieren ging nicht – bitte nochmal versuchen.')}}
 $('#save').addEventListener('click',async()=>{
- const c=current();if(!(c.who&&c.st&&c.mn)||!S.db)return;remember(c);
+ const c=current();if(!c.who||!S.db)return;remember(c);
  const b=$('#save');b.setAttribute('aria-disabled','true');b.textContent='Speichert …';
- try{await S.db.doc('orders/'+key(c.who)).set({name:c.who,st:c.st,mn:c.mn,note:c.note.slice(0,200),updatedAt:Date.now()});msg(`Gespeichert für ${c.who}.`)}
- catch{msg('Speichern ging nicht – bitte nochmal versuchen oder per WhatsApp senden.')}
+ try{await S.db.doc('orders/'+key(c.who)).set({name:c.who,st:c.st,mn:c.mn,note:c.note.slice(0,200),...(c.ohne&&{ohne:c.ohne}),updatedAt:Date.now()});owner=c.who;msg(`Gespeichert für ${c.who}.`)}
+ catch{msg('Speichern ging nicht – bitte nochmal versuchen.')}
  b.textContent='Speichern';update()});
 
+const GROUPS=[["Vorspeise",STARTERS,'st'],["Zwischengang",EXTRAS,'fx'],["Hauptgang",MAINS,'mn'],["Dessert",DESSERTS,'fx']];
+const picked=(o,k,id)=>k==='fx'?has(o,id):o[k]===id;
 function renderOverview(){
  const os=[...S.orders.values()].sort((a,b)=>{const ia=ALL.indexOf(a.name),ib=ALL.indexOf(b.name);return(ia<0?99:ia)-(ib<0?99:ib)||a.name.localeCompare(b.name)});
  const n=os.length;
- $('#ovInfo').textContent=n?`${n} ${n===1?'Auswahl':'Auswahlen'} gespeichert. Tippe oben einen Namen an, um für jemanden einzutragen oder zu ändern.`:'Noch nichts gespeichert. Auswahlen aus WhatsApp kannst du oben eintragen und speichern.';
- const groups=[["Vorspeise",STARTERS,'st'],["Hauptgang",MAINS,'mn']];
- $('#counts').innerHTML=groups.map(([g,list,k])=>list.map(x=>{const c=os.filter(o=>o[k]===x.id).length;return`<div class="cnt"><span>${esc(x.t)} <span class="muted">· ${g}</span></span><b>${c}</b><div class="bar"><i style="width:${n?c/n*100:0}%"></i></div></div>`}).join('')).join('');
- $('#who').innerHTML=os.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${esc(label(STARTERS,o.st))}</td><td>${esc(label(MAINS,o.mn))}</td><td>${esc(o.note||'')}</td><td><button data-del="${esc(key(o.name))}" aria-label="Auswahl von ${esc(o.name)} löschen">löschen</button></td></tr>`).join('');
+ $('#ovInfo').textContent=n?`${n} ${n===1?'Auswahl':'Auswahlen'} gespeichert. Tippe oben einen Namen an, um für jemanden einzutragen oder zu ändern.`:'Noch nichts gespeichert.';
+ $('#counts').innerHTML=GROUPS.map(([g,list,k])=>list.map(x=>{const c=os.filter(o=>picked(o,k,x.id)).length;return`<div class="cnt"><span>${esc(x.t)} <span class="muted">· ${g}</span></span><b>${c}</b><div class="bar"><i style="width:${n?c/n*100:0}%"></i></div></div>`}).join('')).join('');
+ $('#who').innerHTML=os.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td>${esc(label(STARTERS,o.st)||'–')}</td><td>${esc(label(MAINS,o.mn)||'–')}</td><td>${esc([without(o).length?'ohne '+without(o).join(', '):'',o.note].filter(Boolean).join(' · '))}</td><td><button data-del="${esc(key(o.name))}" aria-label="Auswahl von ${esc(o.name)} löschen">löschen</button></td></tr>`).join('');
  const miss=ALL.filter(nm=>!S.orders.has(key(nm)));
  $('#missing').textContent=miss.length?`Fehlt noch: ${miss.join(', ')}`:'Alle haben gewählt.';
  document.querySelectorAll('[data-done]').forEach(el=>el.textContent=S.orders.has(key(el.dataset.done))?'✓':'');
@@ -211,7 +235,7 @@ $('#who').addEventListener('click',async e=>{
 $('#copyOrder').addEventListener('click',()=>{
  const os=[...S.orders.values()];
  const lines=['Weihnachtsmenü – Bestellung ('+os.length+' Personen)',''];
- for(const[g,list,k]of[["Vorspeise",STARTERS,'st'],["Hauptgang",MAINS,'mn']]){lines.push(g+':');list.forEach(x=>{const w=os.filter(o=>o[k]===x.id);if(w.length)lines.push(`${w.length}× ${x.t} (${w.map(o=>o.name).join(', ')})`)});lines.push('')}
+ for(const[g,list,k]of GROUPS){lines.push(g+':');list.forEach(x=>{const w=os.filter(o=>picked(o,k,x.id));if(w.length)lines.push(`${w.length}× ${x.t} (${w.length===os.length?'alle':w.map(o=>o.name).join(', ')})`)});lines.push('')}
  const notes=os.filter(o=>o.note);if(notes.length){lines.push('Hinweise:');notes.forEach(o=>lines.push(`${o.name}: ${o.note}`))}
  copy(lines.join('\n').trim(),'Bestellung kopiert.')});
 
@@ -230,7 +254,7 @@ function openDb(base,code){
 }
 (async()=>{
  const code=location.hash.slice(1);
- if(!DB_URL||!/^[\w-]{16,64}$/.test(code))return;
+ if(!DB_URL||!/^[\w-]{16,64}$/.test(code)){msg('Der Link ist unvollständig. Bitte den ganzen Link aus der Familiengruppe öffnen.');return}
  S.db=openDb(DB_URL,code);
  $('#save').hidden=false;update();
  try{await S.db.load();$('#overview').hidden=false}

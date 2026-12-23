@@ -8,8 +8,9 @@
             ".write": "$code.length >= 16 && $id.length <= 40",
             ".validate": "newData.hasChildren(['name', 'st', 'mn'])",
             "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
-            "st": { ".validate": "newData.val() === 'jakob' || newData.val() === 'polenta'" },
-            "mn": { ".validate": "newData.val() === 'hirsch' || newData.val() === 'zander' || newData.val() === 'cannelloni'" },
+            "st": { ".validate": "newData.val() === 'jakob' || newData.val() === 'polenta' || newData.val() === 'ohne'" },
+            "mn": { ".validate": "newData.val() === 'hirsch' || newData.val() === 'zander' || newData.val() === 'cannelloni' || newData.val() === 'ohne'" },
+            "ohne": { "$gang": { ".validate": "newData.val() === true && $gang.matches(/^(tomate|hummer|sorbet|tarte)$/)" } },
             "note": { ".validate": "newData.isString() && newData.val().length <= 200" },
             "updatedAt": { ".validate": "newData.isNumber()" },
             "$other": { ".validate": false }
