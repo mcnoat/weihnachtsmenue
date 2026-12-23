@@ -217,7 +217,7 @@ $('#copyOrder').addEventListener('click',()=>{
 
 update();
 // Speicher: Firebase Realtime Database über REST. Der Zugangscode steht nur im Link (#code), nie in diesem Repo.
-const DB_URL="";
+const DB_URL="https://weihnachtsmenue-default-rtdb.europe-west1.firebasedatabase.app";
 function openDb(base,code){
  const root=base.replace(/\/+$/,'')+'/menus/'+encodeURIComponent(code)+'/';
  const req=async(path,opt)=>{const r=await fetch(root+path+'.json',{cache:'no-store',...opt});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
