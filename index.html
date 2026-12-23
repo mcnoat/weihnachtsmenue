@@ -11,6 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f8dfcc,#1c0f12);--paper:light-dark(#fcecdf,#28161a);--ink:light-dark(#4e1420,#f7dccb);--mut:light-dark(#86505a,#c9a39a);--line:light-dark(#e6bfa8,#4a2a30);--sel:light-dark(#6d1a2a,#f2b8a2);--selink:light-dark(#fff3ea,#2a1014)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 h1,h2{line-height:1.05;margin:0;font-weight:800}
 button,input{font:inherit;font-size:16px;color:inherit}
@@ -50,7 +51,7 @@ input[type=text]{min-height:46px;width:100%;padding:0 14px;border:1.5px solid va
  <section class="step" aria-labelledby="h1n">
   <h2 id="h1n">Wer bist du?</h2>
   <div id="names"></div>
-  <div class="other"><input type="text" id="otherName" placeholder="Name fehlt? Hier eintragen" autocomplete="off" aria-label="Anderer Name"></div>
+  <div class="other"><input type="text" id="otherName" maxlength="60" placeholder="Name fehlt? Hier eintragen" autocomplete="off" aria-label="Anderer Name"></div>
  </section>
 
  <style>
@@ -82,7 +83,7 @@ input[type=text]{min-height:46px;width:100%;padding:0 14px;border:1.5px solid va
 
  <section class="step" aria-labelledby="h4n">
   <h2 id="h4n">Hinweis an die Küche</h2>
-  <input type="text" id="note" placeholder="z. B. Allergie, ohne Hummerravioli" autocomplete="off" aria-label="Hinweis">
+  <input type="text" id="note" maxlength="200" placeholder="z. B. Allergie, ohne Hummerravioli" autocomplete="off" aria-label="Hinweis">
  </section>
 
  <style>
@@ -189,7 +190,7 @@ $('#save').addEventListener('click',async()=>{
  const c=current();if(!(c.who&&c.st&&c.mn)||!S.db)return;remember(c);
  const b=$('#save');b.setAttribute('aria-disabled','true');b.textContent='Speichert …';
  try{await S.db.doc('orders/'+key(c.who)).set({name:c.who,st:c.st,mn:c.mn,note:c.note.slice(0,200),updatedAt:Date.now()});msg(`Gespeichert für ${c.who}.`)}
- catch{msg('Speichern geht von hier nicht – bitte per WhatsApp senden.')}
+ catch{msg('Speichern ging nicht – bitte nochmal versuchen oder per WhatsApp senden.')}
  b.textContent='Speichern';update()});
 
 function renderOverview(){
@@ -215,14 +216,27 @@ $('#copyOrder').addEventListener('click',()=>{
  copy(lines.join('\n').trim(),'Bestellung kopiert.')});
 
 update();
+// Speicher: Firebase Realtime Database über REST. Der Zugangscode steht nur im Link (#code), nie in diesem Repo.
+const DB_URL="";
+function openDb(base,code){
+ const root=base.replace(/\/+$/,'')+'/menus/'+encodeURIComponent(code)+'/';
+ const req=async(path,opt)=>{const r=await fetch(root+path+'.json',{cache:'no-store',...opt});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+ let seq=0;
+ const load=async()=>{const n=++seq,d=await req('orders');if(n!==seq)return;
+  S.orders=new Map(Object.entries(d||{}).filter(([,o])=>o&&o.name));renderOverview()};
+ const write=async(path,opt)=>{await req(path,opt);load().catch(()=>{})};
+ return{load,watch(){const es=new EventSource(root+'orders.json');for(const t of['put','patch'])es.addEventListener(t,()=>load().catch(()=>{}))},
+  doc:p=>({set:o=>write(p,{method:'PUT',body:JSON.stringify(o)}),delete:()=>write(p,{method:'DELETE'})})}
+}
 (async()=>{
- if(!window.claude?.use)return;
- const db=await claude.use('db');if(!db)return;
- S.db=db;
- db.collection('orders').onSnapshot(q=>{
-  S.orders=new Map(q.docs.map(d=>[d.id,d.data()]));
-  $('#overview').hidden=false;$('#save').hidden=false;update();renderOverview()},
-  ()=>{});
+ const code=location.hash.slice(1);
+ if(!DB_URL||!/^[\w-]{16,64}$/.test(code))return;
+ S.db=openDb(DB_URL,code);
+ $('#save').hidden=false;update();
+ try{await S.db.load();$('#overview').hidden=false}
+ catch{msg('Gespeicherte Auswahlen konnten nicht geladen werden – bitte Seite neu laden.')}
+ S.db.watch();
+ addEventListener('visibilitychange',()=>{if(!document.hidden)S.db.load().then(()=>{$('#overview').hidden=false}).catch(()=>{})});
 })();
 }
 </script>

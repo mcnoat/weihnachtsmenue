@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "menus": {
+      "$code": {
+        ".read": "$code.length >= 16",
+        "orders": {
+          "$id": {
+            ".write": "$code.length >= 16 && $id.length <= 40",
+            ".validate": "newData.hasChildren(['name', 'st', 'mn'])",
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+            "st": { ".validate": "newData.val() === 'jakob' || newData.val() === 'polenta'" },
+            "mn": { ".validate": "newData.val() === 'hirsch' || newData.val() === 'zander' || newData.val() === 'cannelloni'" },
+            "note": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "updatedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}
