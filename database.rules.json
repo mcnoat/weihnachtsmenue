@@ -7,13 +7,41 @@
           "$id": {
             ".write": "$code.length >= 16 && $id.length <= 40",
             ".validate": "newData.hasChildren(['name', 'st', 'mn'])",
-            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
-            "st": { ".validate": "newData.val() === 'jakob' || newData.val() === 'polenta' || newData.val() === 'ohne'" },
-            "mn": { ".validate": "newData.val() === 'hirsch' || newData.val() === 'zander' || newData.val() === 'cannelloni' || newData.val() === 'ohne'" },
-            "ohne": { "$gang": { ".validate": "newData.val() === true && $gang.matches(/^(tomate|hummer|sorbet|tarte)$/)" } },
-            "note": { ".validate": "newData.isString() && newData.val().length <= 200" },
-            "updatedAt": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            },
+            "st": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 20"
+            },
+            "mn": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 20"
+            },
+            "ohne": {
+              "$gang": {
+                ".validate": "newData.val() === true && $gang.matches(/^[a-z]+$/) && $gang.length <= 20"
+              }
+            },
+            "note": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "zw": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 20"
+            },
+            "de": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 20"
+            },
+            "su": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 20"
+            },
+            "so": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 20"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       }
